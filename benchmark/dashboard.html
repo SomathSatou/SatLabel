@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SatLabel — Benchmark Phase 2 (BigEarthNet v2)</title>
+<style>
+  :root {
+    --bg: #f7f6f4; --card: #ffffff; --ink: #23211f; --muted: #6b6763;
+    --accent: #5f2a62; --warn: #b45309; --border: #e5e2dd;
+    --classique: #8a9a5b; --classification: #466b5a; --foundation: #a976c3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 20px 64px; background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; line-height: 1.5;
+  }
+  main { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: .06em;
+       color: var(--muted); margin: 0 0 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .sub { color: var(--muted); font-size: .9rem; margin-bottom: 28px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 24px; }
+  .badge {
+    font-size: .78rem; padding: 3px 10px; border-radius: 999px;
+    background: #ece9e4; color: var(--ink); border: 1px solid var(--border);
+  }
+  .grid { display: grid; gap: 20px; grid-template-columns: 1fr; }
+  @media (min-width: 860px) { .grid.two { grid-template-columns: 1fr 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 20px 22px; box-shadow: 0 1px 2px rgba(0,0,0,.03);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
+  tr.best td { font-weight: 700; }
+  td.fam { font-size: .75rem; }
+  .fam-classique { color: var(--classique); }
+  .fam-classification { color: var(--classification); }
+  .fam-foundation { color: var(--foundation); }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: .82rem; color: var(--muted); margin-top: 8px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  canvas { width: 100%; display: block; }
+  img.figure { width: 100%; border-radius: 6px; border: 1px solid var(--border); }
+  .warn {
+    border-left: 4px solid var(--warn); background: #fdf6ec;
+    padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: .88rem;
+  }
+  footer { margin-top: 36px; font-size: .78rem; color: var(--muted); text-align: center; }
+  .kpi { display: flex; gap: 24px; flex-wrap: wrap; }
+  .kpi .item { min-width: 110px; }
+  .kpi .v { font-size: 1.5rem; font-weight: 700; }
+  .kpi .l { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SatLabel — Benchmark Phase 2 · BigEarthNet v2</h1>
+  <p class="sub">Runs des 2026-11-10/15 — sous-ensemble GeoBench-2 <code>m-bigearthnetv2</code> · 19 classes CLC multi-label · métriques convention reBEN</p>
+  <div class="badges">
+    <span class="badge">env : WSL2 Ubuntu 24.04</span>
+    <span class="badge">GPU : RTX 4060 Ti 16 Go</span>
+    <span class="badge">splits : 20 000 / 4 000 / 4 000</span>
+    <span class="badge">6 méthodes · 3 familles</span>
+  </div>
+
+  <div class="grid two">
+    <div class="card">
+      <h2>Classement — mAP macro (test)</h2>
+      <canvas id="rankChart" height="270"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--classique)"></span>classique</span>
+        <span><span class="dot" style="background:var(--classification)"></span>classification</span>
+        <span><span class="dot" style="background:var(--foundation)"></span>foundation</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Qualité vs coût d'inférence</h2>
+      <canvas id="costChart" height="270"></canvas>
+      <div class="legend"><span>mAP macro (y) vs images/s (x, échelle log)</span></div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:20px">
+    <div class="card">
+      <h2>Tableau des résultats (test)</h2>
+      <table id="resultsTable">
+        <thead>
+          <tr><th>Méthode</th><th>Famille</th><th>mAP m.</th><th>mAP μ</th><th>F1 m.</th><th>F1 μ</th><th>Params</th><th>VRAM Go</th><th>Train min</th><th>img/s</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p style="font-size:.85rem;color:var(--muted);margin:10px 0 0">
+        m. = macro, μ = micro. <strong>ViT-S/16</strong> domine (+4 pts mAP_macro vs ResNet-50) ;
+        les boosts de fondation restent à tester en linear probe (le zero-shot transfère mal sur CLC).
+      </p>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:20px">
+    <div class="card">
+      <h2>Validation mAP macro par époque (CNN)</h2>
+      <canvas id="epochChart" height="240"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#466b5a"></span>ResNet-50</span>
+        <span><span class="dot" style="background:#f5c024"></span>EfficientNet-B0</span>
+        <span><span class="dot" style="background:#5f2a62"></span>ViT-S/16</span>
+        <span>· early stop patience 5, best checkpoint retenu pour le test</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid two" style="margin-top:20px">
+    <div class="card">
+      <h2>Dataset</h2>
+      <div class="kpi">
+        <div class="item"><div class="v">28 000</div><div class="l">patchs 120×120</div></div>
+        <div class="item"><div class="v">19</div><div class="l">classes CLC</div></div>
+        <div class="item"><div class="v">12</div><div class="l">bandes S2 (+S1)</div></div>
+        <div class="item"><div class="v">9,1 Go</div><div class="l">tortilla</div></div>
+      </div>
+      <p style="font-size:.85rem;margin:14px 0 0">
+        <img class="figure" src="../data/benv2/qc/samples_rgb.png" alt="Échantillons RGB BigEarthNet v2 (train)">
+      </p>
+    </div>
+    <div class="card">
+      <h2>Distribution des labels (train)</h2>
+      <img class="figure" src="../data/benv2/qc/labels_hist_train.png" alt="Distribution des labels — split train">
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:20px">
+    <div class="warn">
+      <strong>Limites</strong> — les splits GeoBench-2 ne sont pas les splits officiels reBEN :
+      les métriques ne sont pas comparables aux chiffres publiés (Clasen et al., 2025).
+      RemoteCLIP évalué en <em>zero-shot</em> (scores = cosinus rescales, seuil 0,5) — le
+      prompt simple sous-performe sur les classes CLC fines ; un linear probe sur features
+      gelées donnerait des chiffres nettement plus élevés.
+      Sources : <code>benchmark/resultats.csv</code>, TensorBoard <code>benchmark/logs/</code>,
+      QC <code>data/benv2/qc/</code>.
+    </div>
+  </div>
+
+  <footer>SatLabel · Recherche/ObsidianPro · mis à jour le 2026-11-15 · RGB seul pour les modèles appris, 12 bandes pour les classiques</footer>
+</main>
+
+<script>
+const METHODS = [
+  { name: "ViT-S/16", famille: "classification", mapM: 0.6439, mapMi: 0.8068, f1M: 0.5821, f1Mi: 0.7243, params: "21,6 M", vram: 1.52, tmin: 9.2, ips: 293 },
+  { name: "ResNet-50", famille: "classification", mapM: 0.6028, mapMi: 0.7906, f1M: 0.5324, f1Mi: 0.7007, params: "23,5 M", vram: 2.13, tmin: 12.3, ips: 276 },
+  { name: "EfficientNet-B0", famille: "classification", mapM: 0.5969, mapMi: 0.7885, f1M: 0.5388, f1Mi: 0.6952, params: "4,0 M", vram: 1.82, tmin: 9.7, ips: 299 },
+  { name: "XGBoost+indices", famille: "classique", mapM: 0.5509, mapMi: 0.7606, f1M: 0.4798, f1Mi: 0.6569, params: "n/a", vram: 0, tmin: 0.2, ips: 56400 },
+  { name: "RandomForest+indices", famille: "classique", mapM: 0.5390, mapMi: 0.7535, f1M: 0.4076, f1Mi: 0.6291, params: "n/a", vram: 0, tmin: 0.2, ips: 11581 },
+  { name: "RemoteCLIP zero-shot", famille: "foundation", mapM: 0.2474, mapMi: 0.2540, f1M: 0.2486, f1Mi: 0.2713, params: "151 M", vram: 1.46, tmin: 0, ips: 213 },
+];
+const FAM_COLOR = { classique: "#8a9a5b", classification: "#466b5a", foundation: "#a976c3" };
+
+const EPOCHS = {
+  "ResNet-50": { map: [0.5047,0.5964,0.6303,0.639,0.6439,0.6384,0.6417,0.64,0.6325,0.6343], color: "#466b5a" },
+  "EfficientNet-B0": { map: [0.5937,0.6313,0.6254,0.6152,0.6261,0.6161,0.6145], color: "#f5c024" },
+  "ViT-S/16": { map: [0.6266,0.6593,0.6658,0.6595,0.6578,0.6505,0.6472,0.6504], color: "#5f2a62" },
+};
+
+const tb = document.querySelector("#resultsTable tbody");
+METHODS.forEach((m, i) => {
+  const tr = document.createElement("tr");
+  if (i === 0) tr.className = "best";
+  tr.innerHTML = `<td>${m.name}</td><td class="fam fam-${m.famille}">${m.famille}</td>` +
+    [m.mapM, m.mapMi, m.f1M, m.f1Mi].map(v => `<td>${v.toFixed(4)}</td>`).join("") +
+    `<td>${m.params}</td><td>${m.vram}</td><td>${m.tmin}</td><td>${m.ips}</td>`;
+  tb.appendChild(tr);
+});
+
+function setupCanvas(id) {
+  const c = document.getElementById(id);
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight || +c.getAttribute("height");
+  c.width = w * dpr; c.height = h * dpr;
+  const ctx = c.getContext("2d"); ctx.scale(dpr, dpr);
+  ctx.font = "11px system-ui, sans-serif";
+  return [ctx, w, h];
+}
+
+(function rank() {
+  const [ctx, W, H] = setupCanvas("rankChart");
+  const sorted = [...METHODS].sort((a, b) => a.mapM - b.mapM);
+  const ml = 150, mt = 10, mb = 24, plotW = W - ml - 60, rowH = (H - mt - mb) / sorted.length;
+  ctx.strokeStyle = "#e5e2dd";
+  for (let g = 0; g <= 4; g++) {
+    const x = ml + (g / 4) * plotW;
+    ctx.beginPath(); ctx.moveTo(x, mt); ctx.lineTo(x, H - mb); ctx.stroke();
+    ctx.fillStyle = "#6b6763"; ctx.textAlign = "center";
+    ctx.fillText((g * 0.2).toFixed(1), x, H - 8);
+  }
+  sorted.forEach((m, i) => {
+    const y = mt + i * rowH + rowH * 0.18, bh = rowH * 0.64;
+    const w = (m.mapM / 0.8) * plotW;
+    ctx.fillStyle = FAM_COLOR[m.famille];
+    ctx.fillRect(ml, y, w, bh);
+    ctx.fillStyle = "#23211f"; ctx.textAlign = "right";
+    ctx.fillText(m.name, ml - 8, y + bh * 0.65);
+    ctx.textAlign = "left";
+    ctx.fillText(m.mapM.toFixed(3), ml + w + 6, y + bh * 0.65);
+  });
+})();
+
+(function cost() {
+  const [ctx, W, H] = setupCanvas("costChart");
+  const ml = 50, mr = 14, mt = 14, mb = 30, plotW = W - ml - mr, plotH = H - mt - mb;
+  const lmin = Math.log10(150), lmax = Math.log10(80000);
+  const X = v => ml + ((Math.log10(v) - lmin) / (lmax - lmin)) * plotW;
+  const Y = v => mt + plotH - ((v - 0.2) / 0.55) * plotH;
+  ctx.strokeStyle = "#e5e2dd";
+  [0.3, 0.4, 0.5, 0.6, 0.7].forEach(v => {
+    ctx.beginPath(); ctx.moveTo(ml, Y(v)); ctx.lineTo(W - mr, Y(v)); ctx.stroke();
+    ctx.fillStyle = "#6b6763"; ctx.textAlign = "right"; ctx.fillText(v.toFixed(1), ml - 6, Y(v) + 4);
+  });
+  [200, 1000, 10000, 50000].forEach(v => {
+    ctx.fillStyle = "#6b6763"; ctx.textAlign = "center";
+    ctx.fillText(v >= 1000 ? (v / 1000) + "k" : v, X(v), H - 10);
+  });
+  METHODS.forEach(m => {
+    ctx.fillStyle = FAM_COLOR[m.famille];
+    ctx.beginPath(); ctx.arc(X(m.ips), Y(m.mapM), 6, 0, 7); ctx.fill();
+    ctx.fillStyle = "#23211f"; ctx.textAlign = "left";
+    ctx.fillText(m.name, X(m.ips) + 9, Y(m.mapM) - 4);
+  });
+})();
+
+(function epoch() {
+  const [ctx, W, H] = setupCanvas("epochChart");
+  const ml = 44, mr = 14, mt = 12, mb = 24, plotW = W - ml - mr, plotH = H - mt - mb;
+  const ymin = 0.45, ymax = 0.68;
+  const X = v => ml + (v / 9) * plotW, Y = v => mt + plotH - ((v - ymin) / (ymax - ymin)) * plotH;
+  ctx.strokeStyle = "#e5e2dd";
+  for (let g = 0; g <= 4; g++) {
+    const v = ymin + (g / 4) * (ymax - ymin), y = Y(v);
+    ctx.beginPath(); ctx.moveTo(ml, y); ctx.lineTo(W - mr, y); ctx.stroke();
+    ctx.fillStyle = "#6b6763"; ctx.textAlign = "right"; ctx.fillText(v.toFixed(2), ml - 6, y + 4);
+  }
+  ctx.fillStyle = "#6b6763"; ctx.textAlign = "center";
+  for (let e = 0; e <= 9; e++) ctx.fillText("e" + e, X(e), H - 6);
+  for (const [name, s] of Object.entries(EPOCHS)) {
+    ctx.strokeStyle = s.color; ctx.lineWidth = 2;
+    ctx.beginPath();
+    s.map.forEach((v, i) => i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)));
+    ctx.stroke();
+    const bi = s.map.indexOf(Math.max(...s.map));
+    ctx.fillStyle = s.color;
+    ctx.beginPath(); ctx.arc(X(bi), Y(s.map[bi]), 4, 0, 7); ctx.fill();
+  }
+})();
+</script>
+</body>
+</html>

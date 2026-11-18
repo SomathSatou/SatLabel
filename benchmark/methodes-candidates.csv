@@ -1,0 +1,17 @@
+methode,famille,bib_key,entree,pretrained,priorite,faisable_4060,justification
+RandomForest+indices,classique,,bandes+NDVI/NDWI/NDBI,non,haute,oui,Plancher coût nul et interprétabilité — baseline obligatoire en publication
+XGBoost+indices,classique,,bandes+NDVI/NDWI/NDBI,non,moyenne,oui,Alternative classique souvent supérieure au RF en tabulaire spectral
+ResNet-50,classification,helber2019-eurosat,RGB ou 12 bandes,ImageNet ou BigEarthNet,haute,oui,Baseline de référence universelle (papoutsis2022) — comparabilité avec la littérature
+EfficientNet-B0/B2,classification,papoutsis2022-benchmarking,RGB ou 12 bandes,ImageNet,haute,oui,Meilleur ratio qualité/coût démontré sur BigEarthNet
+ViT-S/16,classification,,RGB,ImageNet,moyenne,oui,Baseline transformer non-EO pour isoler l'effet domaine
+RemoteCLIP zero-shot,foundation,liu2024-remoteclip,RGB,RemoteCLIP,haute,oui,Coût nul — floor qualité + outil de détection de tuiles suspectes
+SeCo linear probe,foundation,manas2021-seco,RGB S2,SeCo,moyenne,oui,Vérifie l'apport du contrastif temporel EO-natif à coût minimal
+SatMAE linear probe,foundation,cong2022-satmae,S2 multispectral,SatMAE ViT-L,haute,probe oui / FT non,Candidat FM n°1 — natif multispectral S2
+Prithvi + tête légère,foundation,jakubik2023-prithvi,6 bandes HLS,Prithvi-100M,haute,oui,FM le plus opérationnel (terratorch) — fine-tune partiel Colab
+Clay + tête légère,foundation,clay2024-model,multi-stack,Clay v1.5,moyenne,oui,Open-source complet — rapport qualité prometteur (ISPRS 2025)
+TerraMind features gelées,foundation,jakubik2025-terramind,S2 (+S1/DEM v2),TerraMind-B,haute,gelé oui / FT non,SOTA PANGAEA — borne qualité haute du benchmark
+U-Net,segmentation,ronneberger2015-unet,RGB puis 6 bandes,scratch ou ImageNet,haute,oui,Baseline segmentation n°1 — tient 8 Go à 256px
+DeepLabv3+,segmentation,chen2018-deeplabv3plus,RGB,ImageNet,haute,oui (batch réduit),Teste si ASPP+r affinage de frontières compense le lissage CLC
+SegFormer-B0/B2,segmentation,xie2021-segformer,RGB,ImageNet,haute,oui,Comparatif CNN vs attention à budget égal
+WRN-ECA (Papoutsis),classification,papoutsis2022-benchmarking,12 bandes,repro,faible,oui,Réplication de leur SOTA efficace — bonus si temps disponible
+GeoSAM/RSPrompter,foundation,chen2024-rsprompter,VHR RGB,SAM,exclue,,Hors cible : instances VHR, pas zones S2 10m — cité en synthèse

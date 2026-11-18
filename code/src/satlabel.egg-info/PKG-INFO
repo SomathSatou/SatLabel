@@ -1,0 +1,24 @@
+Metadata-Version: 2.4
+Name: satlabel
+Version: 0.0.1
+Summary: Pipeline d'etiquetage d'images satellite Sentinel-2 (CLC + OSM) — France
+Requires-Python: >=3.10
+Requires-Dist: torch
+Requires-Dist: torchvision
+Requires-Dist: lightning
+Requires-Dist: torchgeo
+Requires-Dist: torchmetrics
+Requires-Dist: timm
+Requires-Dist: rasterio
+Requires-Dist: geopandas
+Requires-Dist: pystac-client
+Requires-Dist: osmnx
+Requires-Dist: numpy
+Requires-Dist: pandas
+Requires-Dist: scikit-learn
+Requires-Dist: matplotlib
+Requires-Dist: tensorboard
+Requires-Dist: huggingface_hub
+Requires-Dist: pyyaml
+Provides-Extra: benchmark
+Requires-Dist: geobenchv2; extra == "benchmark"

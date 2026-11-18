@@ -1,0 +1,14 @@
+{
+  "dataset": "m-bigearthnetv2",
+  "source": "GeoBench-2 / aialliance benv2 (Hugging Face)",
+  "license": "CDLA-Permissive-1.0 (annotations) + Copernicus open (imagery)",
+  "tortilla": "/mnt/f/Pro/ObsidianPro/Recherche/SatLabel/data/benv2/geobench_benv2.tortilla",
+  "sha256": "821c2f429c3e85c158c758bbb215bf61170a2451a11284efaf0f89cef97e468a",
+  "splits": {
+    "train": 20000,
+    "validation": 4000,
+    "test": 4000
+  },
+  "num_classes": 19,
+  "note": "GeoBench-2 splits differ from the official reBEN splits."
+}

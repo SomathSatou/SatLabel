@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "satlabel"
+version = "0.0.1"
+description = "Pipeline d'etiquetage d'images satellite Sentinel-2 (CLC + OSM) — France"
+requires-python = ">=3.10"
+dependencies = [
+    "torch",
+    "torchvision",
+    "lightning",
+    "torchgeo",
+    "torchmetrics",
+    "timm",
+    "rasterio",
+    "geopandas",
+    "pystac-client",
+    "osmnx",
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "matplotlib",
+    "tensorboard",
+    "huggingface_hub",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+# Benchmark Phase 2 — BigEarthNet v2 via GeoBench-2.
+# geobench_v2 n'est pas toujours dispo sur PyPI : fallback
+# pip install git+https://github.com/The-AI-Alliance/GEO-Bench-2.git
+benchmark = [
+    "geobenchv2",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
