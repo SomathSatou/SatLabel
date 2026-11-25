@@ -29,3 +29,20 @@ PANGAEA : TerraMindv1-B > tous les GeoFM d'au moins +3 pts mIoU moyen ; supérie
 ## 6. Pertinence pour SatLabel
 
 Candidat FM le plus récent du benchmark — prioritaire car (1) il intègre des modalités LULC en entrée/sortie (alignement direct avec notre dataset), (2) open-source. À évaluer en mode « features gelées + décodeur léger » sur 4060/Colab.
+
+## 7. Note Thomas
+lien vers le code
+https://github.com/ibm/terramind
+
+Utilise des sources de donnée multiple et hétérogène, image réel, pixel et texte pour entrainer un model qui permet la génération de chacun de ces types de donnée. 
+
+Les images réel d'une même coordonnée avec différents dataset avec du patch embbeding, des image pixélisé avec des couleurs uniformisé 
+
+Gros indice pour l'enchanted datasetn l'encodage-décodage ajoute du bruit dans les images et permet d'avoir un dataset plus important
+![[Pasted image 20261125205800.png]]
+
+Peut suffire a lui seul pour l'amélioration du dataset, a voir si on pourrais pas avec un simple fine tuning générer les images étiqueté pour des photos satellite random 
+
+A lire absolument, très bonne présentation des concepts sans être optus.
+
+J'ai pas regarder les détails technique mais l'utilisation d'un autre type de données avec une efficacité importante et ou un esthétique pourrais déjà justifier en soit d'un publication 
