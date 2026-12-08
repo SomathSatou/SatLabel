@@ -2,3 +2,4 @@
 *.ckpt
 *.tortilla
 benchmark/logs/
+.env
