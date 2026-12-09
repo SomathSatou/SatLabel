@@ -1,0 +1,54 @@
+name: Deploy SatLabel to Nextcloud
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-nextcloud
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install rclone
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rclone
+
+      - name: Sync SatLabel to Nextcloud (WebDAV)
+        env:
+          NEXTCLOUD_URL: ${{ vars.NEXTCLOUD_URL || 'https://nextcloud.automia.org' }}
+          NEXTCLOUD_USER: ${{ vars.NEXTCLOUD_USER || 'somath' }}
+          NEXTCLOUD_REMOTE_DIR: ${{ vars.NEXTCLOUD_REMOTE_DIR || 'SatLabel' }}
+          NEXTCLOUD_APP_PASSWORD: ${{ secrets.NEXTCLOUD_APP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NEXTCLOUD_APP_PASSWORD}" ]; then
+            echo "::error::Missing secret NEXTCLOUD_APP_PASSWORD (Settings -> Secrets and variables -> Actions)."
+            exit 1
+          fi
+
+          export RCLONE_CONFIG_NEXTCLOUD_TYPE=webdav
+          export RCLONE_CONFIG_NEXTCLOUD_URL="${NEXTCLOUD_URL%/}/remote.php/dav/files/${NEXTCLOUD_USER}/"
+          export RCLONE_CONFIG_NEXTCLOUD_VENDOR=nextcloud
+          export RCLONE_CONFIG_NEXTCLOUD_USER="${NEXTCLOUD_USER}"
+          export RCLONE_CONFIG_NEXTCLOUD_PASS="$(rclone obscure "${NEXTCLOUD_APP_PASSWORD}")"
+
+          rclone sync --checksum --verbose \
+            --exclude ".git/**" \
+            --exclude ".github/**" \
+            --exclude ".obsidian/**" \
+            --exclude "data/**" \
+            --exclude "benchmark/logs/**" \
+            --exclude "benchmark/configs/**" \
+            --exclude "*.yaml" \
+            --exclude "*.ckpt" \
+            --exclude "*.tortilla" \
+            --exclude "__pycache__/**" \
+            --exclude ".venv/**" \
+            . "nextcloud:${NEXTCLOUD_REMOTE_DIR}"
