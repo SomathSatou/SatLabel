@@ -38,7 +38,7 @@ Utilise des sources de donnée multiple et hétérogène, image réel, pixel et 
 
 Les images réel d'une même coordonnée avec différents dataset avec du patch embbeding, des image pixélisé avec des couleurs uniformisé 
 
-Gros indice pour l'enchanted datasetn l'encodage-décodage ajoute du bruit dans les images et permet d'avoir un dataset plus important
+Gros indice pour l'enchanted dataset l'encodage décodage ajoute du bruit dans les images et permet d'avoir un dataset plus important
 ![[Pasted image 20261125205800.png]]
 
 Peut suffire a lui seul pour l'amélioration du dataset, a voir si on pourrais pas avec un simple fine tuning générer les images étiqueté pour des photos satellite random 
